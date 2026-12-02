@@ -41,3 +41,5 @@ Existing PortableKit user settings may override new defaults. Save data remains 
 ## Credits and licensing
 
 PortableKit and PSPRecomp contributors, and the respective upstream dependency authors. LocoRoco and its game assets belong to their respective rights holders. No affiliation with Sony. The compatibility patch includes upstream source context under its MIT license; see `LICENSE-PORTABLEKIT` and `THIRD_PARTY_NOTICES.md`. The project owner's license for original PettonRecomp contributions is to be confirmed before publication.
+
+Original PettonRecomp contributions are licensed under the MIT License. PortableKit and PSPRecomp retain their respective upstream licenses. Original game data and assets are not included or covered by this license.
