@@ -1,0 +1,36 @@
+# Local game data and AOT output
+/game/
+/generated*/
+/build*/
+/backup*/
+/analysis/
+/.vs/
+CMakeUserPresets.json
+*.iso
+*.cso
+*.elf
+*.ELF
+*.pbp
+*.PBP
+*.bin
+*.BIN
+*.exe
+*.dll
+*.pdb
+*.obj
+*.lib
+*.wav
+*.rdc
+*.log
+*.bak
+# Local diagnostic outputs
+/*_trace*.txt
+/*_test*.txt
+/*_build*.txt
+/*_inventory*.txt
+/*_grains.csv
+
+# Pinned dependency is fetched locally by the setup script.
+/PortableKit/
+/third_party_build/
+*.zip

@@ -1,0 +1,137 @@
+diff --git a/host/gpu/ge_state.cpp b/host/gpu/ge_state.cpp
+--- a/host/gpu/ge_state.cpp
++++ b/host/gpu/ge_state.cpp
+@@ -976,6 +976,9 @@
+     call.cull_clockwise = cull_clockwise_;
+     call.clear_mode = clear_mode_;
+     call.clear_flags = clear_flags_;
++    // PORTABLEKIT_PIXEL_MASK_TEST_20261125: record mask registers at draw submission time.
++    call.pixel_mask_rgb = registers_[0xE8u] & 0x00FFFFFFu;
++    call.pixel_mask_alpha = registers_[0xE9u] & 0xFFu;
+     call.vertex_type = vertex_type_;
+     call.vertex_address = vertex_address_;
+     call.material_color = material_color_;
+diff --git a/host/gpu/ge_state.hpp b/host/gpu/ge_state.hpp
+--- a/host/gpu/ge_state.hpp
++++ b/host/gpu/ge_state.hpp
+@@ -171,6 +171,9 @@
+     bool cull_clockwise{};
+     bool clear_mode{};                   // CLEARMODE is active for this draw
+     std::uint32_t clear_flags{};         // CLEARMODE bits 8..10: color, alpha/stencil, depth
++    // PORTABLEKIT_PIXEL_MASK_TEST_20261125: PSP pixel masks; 1-bits preserve framebuffer bits.
++    std::uint32_t pixel_mask_rgb{};
++    std::uint32_t pixel_mask_alpha{};
+     std::uint32_t vertex_type{};
+     // Where the vertices and indices were read from and how many the prim
+     // consumed: what recognises the same draw in the next frame.
+diff --git a/host/gpu/vulkan_renderer.cpp b/host/gpu/vulkan_renderer.cpp
+--- a/host/gpu/vulkan_renderer.cpp
++++ b/host/gpu/vulkan_renderer.cpp
+@@ -5911,6 +5911,20 @@
+                 Vertex bottom_left = a;
+                 bottom_left.position[1] = b.position[1];
+                 bottom_left.texcoord[1] = b.texcoord[1];
++                // PETTONRECOMP: PSP rotated sprite UV handling (tested diagonal orientation).
++#if defined(PETTONRECOMP_COMPAT)
++                static constexpr bool test_sprite_rotation = true;
++#else
++                static const bool test_sprite_rotation =
++                    portablekit::env("TEST_SPRITE_ROTATION") != nullptr;
++#endif
++
++                if (test_sprite_rotation &&
++                    call.through &&
++                    a.position[0] < b.position[0] &&
++                    a.position[1] > b.position[1]) {
++                    std::swap(top_right.texcoord, bottom_left.texcoord);
++                }
+                 push_vertex(a);
+                 push_vertex(top_right);
+                 push_vertex(b);
+@@ -6402,12 +6416,39 @@
+             ((call.blend.fixed_source + call.blend.fixed_destination) & 0x00FFFFFFu) == 0x00FFFFFFu)
+             key.destination_factor = kFactorInverseConstant;
+         key.equation = call.blend.equation;
+-        key.depth_test = call.depth.test_enabled && !call.through;
++
++#if defined(PETTONRECOMP_COMPAT)
++        static constexpr bool test_through_depth = true;
++#else
++        static const bool test_through_depth =
++            portablekit::env("TEST_THROUGH_DEPTH") != nullptr;
++#endif
++
++        key.depth_test =
++            call.depth.test_enabled &&
++            (test_through_depth || !call.through);
++
+         key.depth_write = call.depth.write_enabled;
+         key.depth_function = call.depth.function;
+         key.cull = call.culling_enabled && !call.through && call.primitive != PrimitiveType::Sprites;
+         key.cull_clockwise = call.cull_clockwise;
+     }
++    // PORTABLEKIT_PIXEL_MASK_TEST_20261125: PSP pixel masks. Entirely masked channels
++    // must preserve the existing color attachment. Incomplete byte
++    // masks remain unchanged until exact per-bit handling is added.
++#if defined(PETTONRECOMP_COMPAT)
++    static constexpr bool test_pixel_masks = true;
++#else
++    static const bool test_pixel_masks = portablekit::env("TEST_PIXEL_MASKS") != nullptr;
++#endif
++    if (test_pixel_masks) {
++        const std::uint32_t mask = (call.pixel_mask_rgb & 0x00FFFFFFu) |
++                                   ((call.pixel_mask_alpha & 0xFFu) << 24u);
++        for (std::uint32_t channel = 0u; channel < 4u; ++channel) {
++            if (((mask >> (channel * 8u)) & 0xFFu) == 0xFFu)
++                key.color_mask &= ~(1u << channel);
++        }
++    }
+     // Matches texture_params.w below: without an alpha test the pipeline's
+     // shader has no discard. <prefix>_NO_ALPHA_VARIANTS keeps the one shader
+     // that tests alpha for every draw, as before.
+diff --git a/host/hle/hle_media.cpp b/host/hle/hle_media.cpp
+--- a/host/hle/hle_media.cpp
++++ b/host/hle/hle_media.cpp
+@@ -595,7 +595,21 @@
+         const std::uint32_t unread = take_ctrl_samples(count);
+         trace_pacing("sceCtrlReadBufferPositive", unread);
+         if (unread != 0u) {
+-            write_ctrl_buffer(rt.memory(), arg(ctx, 0), unread, sample_ctrl());
++            CtrlSample sample = sample_ctrl();
++            // PettonRecomp: make shoulder-button state agree with the
++            // most recent VBlank sample used by the latch. Do not alter edges,
++            // other buttons, analog axes, or scheduling.
++#if defined(PETTONRECOMP_COMPAT)
++            static constexpr bool test_ctrl_sync = true;
++#else
++            static const bool test_ctrl_sync = portablekit::env("TEST_CTRL_SYNC") != nullptr;
++#endif
++            if (test_ctrl_sync && ctrl_latch().sampling) {
++                constexpr std::uint32_t shoulders = 0x300u;
++                sample.buttons = (sample.buttons & ~shoulders) |
++                                 (ctrl_latch().previous & shoulders);
++            }
++            write_ctrl_buffer(rt.memory(), arg(ctx, 0), unread, sample);
+             kernel().finish(ctx, unread);
+             return;
+         }
+@@ -830,6 +844,19 @@
+     static std::vector<std::int16_t> staging;
+     staging.resize(frames * 2u);
+     sas.render(rt.memory(), staging.data(), frames);
++    // PettonRecomp: game-specific SAS balance adjustment (-3 dB).
++    // Only mixed grains are attenuated; existing PCM stays untouched.
++#if defined(PETTONRECOMP_COMPAT)
++    static constexpr bool test_sas_balance = true;
++#else
++    static const bool test_sas_balance = portablekit::env("TEST_SAS_BALANCE") != nullptr;
++#endif
++    if (test_sas_balance && mix) {
++        for (auto &sample : staging) {
++            sample = static_cast<std::int16_t>(
++                static_cast<std::int32_t>(sample) * 2896 / 4096);
++        }
++    }
+ 
+     std::uint8_t *destination = rt.memory().raw_pointer(output, frames * 4u);
+     if (destination == nullptr) {
