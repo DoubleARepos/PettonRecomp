@@ -7,4 +7,14 @@ if (-not (Test-Path $exe -PathType Leaf)) { throw 'Build PettonRecomp first.' }
 $game = Join-Path $root 'game'
 $env:PSPRECOMP_NO_INTERPRETER = '1'
 Push-Location $root
-try { & $exe $game; if ($LASTEXITCODE -ne 0) { throw "Game exited with code $LASTEXITCODE" } } finally { Pop-Location }
+try {
+    $process = Start-Process -FilePath $exe `
+        -ArgumentList ('"{0}"' -f $game) `
+        -Wait -PassThru
+
+    if ($process.ExitCode -ne 0) {
+        throw "Game exited with code $($process.ExitCode)"
+    }
+} finally {
+    Pop-Location
+}

@@ -51,7 +51,7 @@ namespace portablekit {
 
 const GameProfile &game() {
     static const GameProfile profile{
-        .app_name = "LocoRoco1Native",
+        .app_name = "PettonRecomp",
         .project_name = "PettonRecomp",
         .env_prefix = "LOCOROCO1",
         .data_organization = "LocoRoco1PortableKit",
