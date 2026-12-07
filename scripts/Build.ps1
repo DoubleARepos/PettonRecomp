@@ -2,21 +2,35 @@
 param([string]$SDL3Dir, [int]$Jobs = 2, [switch]$Regenerate)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+# Resolve SDL3 before configuring either build pass.
+& "$PSScriptRoot/Assert-Idle.ps1"
+Write-Host 'progress 0.25 Resolving SDL3 and build dependencies'
+$sdl = & "$PSScriptRoot/Resolve-SDL3.ps1" -SDL3Dir $SDL3Dir
+$SDL3Dir = $sdl.ConfigDir
+& "$PSScriptRoot/Check-Dependencies.ps1" -SDL3Dir $SDL3Dir
+function Invoke-Configuration {
+    $log = @(& cmake @config 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    $log | ForEach-Object { Write-Host $_ }
+    if ($code -ne 0) { throw 'CMake configuration failed.' }
+    if (-not ($log -match 'LocoRoco1Native: Vulkan renderer enabled') -or ($log -match 'LocoRoco1Native: renderer disabled')) { throw 'Required Vulkan renderer was not enabled.' }
+}
 Push-Location $root
 try {
     $expected = 'EB5ECD03299C529C4F1B3C8784612641BA9A49749AB3470CC1E57E714FF7B6B1'
     if (-not (Test-Path game/EBOOT.ELF -PathType Leaf)) { throw 'Prepare game/EBOOT.ELF first.' }
     if ((Get-FileHash game/EBOOT.ELF -Algorithm SHA256).Hash -ne $expected) { throw 'Unsupported decrypted EBOOT hash.' }
     if (-not (Test-Path game/disc.iso -PathType Leaf)) { throw 'Place your own matching disc ISO at game/disc.iso first.' }
+    Write-Host 'progress 0.35 Preparing PortableKit'
     & "$PSScriptRoot/Setup-PortableKit.ps1"
     $config = @('-S', '.', '-B', 'build_aot', '-G', 'Visual Studio 17 2022', '-A', 'x64', '-DPETTONRECOMP_COMPAT=ON', '-DPORTABLEKIT_RENDERER=ON', '-DPORTABLEKIT_FFMPEG=bundled', '-DPSPRECOMP_MSVC_MP_JOBS=1')
     if ($SDL3Dir) { $config += "-DSDL3_DIR=$SDL3Dir" }
-    & cmake @config
-    if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed.' }
+    Invoke-Configuration
     & cmake --build build_aot --config Release --target psp_recomp --parallel $Jobs
     if ($LASTEXITCODE -ne 0) { throw 'Recompiler build failed.' }
     $recomp = @(Get-ChildItem build_aot -Recurse -File -Filter psp_recomp.exe | Where-Object { $_.DirectoryName -match '[\\/]Release$' })
     if ($recomp.Count -ne 1) { throw 'Expected exactly one Release psp_recomp.exe in build_aot.' }
+    Write-Host 'progress 0.45 Preparing AOT corpus'
     # Generate into a fresh temporary directory; preserve previous corpus on failure.
     $stamp = Join-Path $root 'generated/.pettonrecomp-complete'
     if ($Regenerate -or -not (Test-Path $stamp)) {
@@ -34,10 +48,11 @@ try {
         Move-Item $temp generated
         Set-Content -LiteralPath $stamp -Value $expected
     }
-    & cmake @config
-    if ($LASTEXITCODE -ne 0) { throw 'AOT configuration failed.' }
+    Invoke-Configuration
+    Write-Host 'progress 0.60 Compiling native game'
     & cmake --build build_aot --config Release --target LocoRoco1Native --parallel $Jobs
     if ($LASTEXITCODE -ne 0) { throw 'Game build failed.' }
+    Write-Host 'progress 0.95 Deploying runtime libraries'
     # PortableKit's bundled FFmpeg is staged in bin, but the Visual Studio
     # generator puts the Release executable in bin/Release.
     $bin = Join-Path $root 'build_aot/bin'
@@ -52,15 +67,8 @@ try {
     }
     Get-ChildItem -LiteralPath $bin -File -Filter 'FFmpeg*.txt' |
         ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $release -Force }
-    # Upstream copies SDL3 when its shared imported target is available.
-    # For vcpkg's share/sdl3 layout, also handle missing deployment explicitly.
-    if ($SDL3Dir -and -not (Test-Path -LiteralPath (Join-Path $release 'SDL3.dll'))) {
-        $prefix = Split-Path -Parent (Split-Path -Parent $SDL3Dir.TrimEnd([char[]]@('\', '/')))
-        $sdl = Join-Path $prefix 'bin/SDL3.dll'
-        if (Test-Path -LiteralPath $sdl -PathType Leaf) {
-            Copy-Item -LiteralPath $sdl -Destination $release
-            Write-Host 'Deployed SDL3.dll'
-        }
-    }
+    Copy-Item -LiteralPath $sdl.RuntimeDll -Destination (Join-Path $release 'SDL3.dll') -Force
+    Write-Host 'Deployed SDL3.dll'
+    & "$PSScriptRoot/Assert-Runtime.ps1"
     Write-Host "Release output: $release"
 } finally { Pop-Location }

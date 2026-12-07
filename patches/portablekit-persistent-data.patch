@@ -1,0 +1,21 @@
+diff --git a/host/system.cpp b/host/system.cpp
+--- a/host/system.cpp
++++ b/host/system.cpp
+@@ -70,7 +70,16 @@
+ 
+ } // namespace
+ 
+-std::filesystem::path memory_stick_directory(const std::filesystem::path &game_dir) { return game_dir / "ms0"; }
++std::filesystem::path memory_stick_directory(
++    const std::filesystem::path& game_dir
++) {
++    if (const char* dir = portablekit::env("MS0_DIR");
++        dir != nullptr && *dir != '\0') {
++        return std::filesystem::u8path(dir);
++    }
++
++    return game_dir / "ms0";
++}
+ 
+ void install_system(Runtime &runtime, const psprecomp::Elf32Image &elf, const ProfilePaths &paths) {
+     const std::string_view boot_path = game().boot_path;

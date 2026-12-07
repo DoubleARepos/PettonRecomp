@@ -1,0 +1,51 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "PettonRecomp",
+  "repo": "DoubleARepos/PettonRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your North American LocoRoco UMD ISO (UCUS-98662)",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "PettonSetup.exe"
+    ],
+    "args": [
+      "--play"
+    ]
+  },
+  "saves": [
+    "{data}/ms0/PSP/SAVEDATA"
+  ],
+  "prepare": {
+    "program": [
+      "PettonSetup.exe"
+    ],
+    "args": [
+      "--prepare",
+      "{input:game}"
+    ],
+    "label": "Build PettonRecomp locally",
+    "done": [
+      "{install}/build_aot/bin/Release/PettonRecomp.exe",
+      "{install}/build_aot/bin/Release/SDL3.dll",
+      "{install}/build_aot/bin/Release/avcodec-61.dll",
+      "{install}/build_aot/bin/Release/avutil-59.dll",
+      "{install}/build_aot/bin/Release/swresample-5.dll",
+      "{install}/game/disc.iso",
+      "{install}/game/EBOOT.ELF",
+      "{install}/.petton-prepared"
+    ]
+  }
+}

@@ -34,3 +34,21 @@ CMakeUserPresets.json
 /PortableKit/
 /third_party_build/
 *.zip
+
+# Local installer state
+/dependencies/
+/recompdata/
+/research/
+/scripts_backup*/
+/.petton-prepared
+
+# Local validation worktrees and managed-data test directories
+/PortableKit-patch-test*/
+/recompdata-test*/
+/PettonRecomp-*-test*/
+
+# Visual Studio CMake output
+/out/
+
+# User-supplied executable icons
+/resources/*.ico

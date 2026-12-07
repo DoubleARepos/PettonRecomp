@@ -1,29 +1,52 @@
 # PettonRecomp
 
-An unofficial native static recompilation project for the original PSP release of LocoRoco, built on [PortableKit](https://github.com/TeamGDB/PortableKit). This is a **v0.1.0 public-preview release candidate**, not an emulator distribution or an official Sony product.
+An unofficial native static recompilation project for the original PSP release of LocoRoco, built on [PortableKit](https://github.com/TeamGDB/PortableKit). This is a public-preview project, not an emulator distribution or an official Sony product.
+
+## Release v0.1.2
+
+This public preview supports local compilation from a single user-supplied ISO, standalone play and RecompLauncher integration. The release package contains project source, patches, scripts and the setup wrapper, not the compiled game or original game data.
 
 ## Compatibility
 
-Target: North American UCUS-98662, Windows x64, strict AOT. Title and opening movie, gameplay, saving/loading, controls and corrected scenery, jump behavior, circular transitions and stage silhouettes have been tested in the development build. The separate Windows x64 release-candidate build passed all 11 gameplay acceptance checks on December 2, 2026, after manually deploying missing runtime DLLs. Automated runtime deployment still needs a fresh-launch check. Audio uses a game-specific approximately -3 dB SAS balance adjustment on mixed grains; relative musical desynchronization during lag remains a known limitation. The pixel-mask and rotated-sprite corrections cover tested cases, not all PSP rendering behavior. Other regions and platforms are untested.
+Target: North American UCUS-98662, Windows x64, strict AOT. Title and opening movie, gameplay, saving/loading, controls and corrected scenery, jump behavior, circular transitions and stage silhouettes have been tested in the development build. The separate Windows x64 release-candidate build passed all 11 gameplay acceptance checks on December 2, 2026, after manually deploying missing runtime DLLs. All 20 final clean RecompLauncher installation checks passed on December 6, 2026, on the development machine, including non-administrator preparation, automatic dependency discovery, runtime deployment, gameplay, managed save and settings persistence, save backup and restoration, and repeated preparation. A separate fresh Windows machine and cross-version upgrades have not yet been tested. Audio uses a game-specific approximately -3 dB SAS balance adjustment on mixed grains; relative musical desynchronization during lag remains a known limitation. The pixel-mask and rotated-sprite corrections cover tested cases, not all PSP rendering behavior. Other regions and platforms are untested.
 
 ## Requirements
 
-- Git, PowerShell, CMake 3.20+, Visual Studio 2022 C++ build tools (x64), Python 3.
-- SDL3 development package, Vulkan SDK with glslangValidator on PATH, FFmpeg dependencies per the [pinned upstream build guide](https://github.com/TeamGDB/PortableKit/blob/33800c4060c53f3233e08f8ab2cc4590a0872063/docs/BUILDING.md).
-- Your own North American UMD ISO and a matching already-decrypted EBOOT ELF. No game data is included. The built-in ISO installer is not supported by this provisional profile; do not use `--install`.
+- Windows x64, Git, Windows PowerShell, CMake 3.20+, Visual Studio 2022 C++ build tools (x64), Python 3 and Vulkan SDK with glslangValidator.
+- Your own North American LocoRoco UMD ISO (UCUS-98662). No separate decrypted executable is required.
+- Internet access for pinned PortableKit and SDL3 dependencies. SDL3 is resolved or downloaded automatically; FFmpeg is supplied by the upstream dependency.
 
-## Build from source (Windows)
+## Prepare and play (Windows)
 
-Clone this repository and open PowerShell in its root. You may need to allow local scripts using `powershell -NoProfile -ExecutionPolicy Bypass -File ...` for the script you intend to run.
+Extract the portable release ZIP and open PowerShell in its root:
 
 ```powershell
-.\scripts\Prepare-LocalEboot.ps1 -Source 'C:\path\to\your\decrypted\EBOOT.BIN'
-# Copy your own matching disc ISO to game\disc.iso.
-.\scripts\Build.ps1 -SDL3Dir 'C:\path\to\SDL3\lib\cmake\SDL3'
-.\scripts\Play.ps1
+.\PettonSetup.exe --prepare 'C:\Games\LocoRoco.iso'
+.\PettonSetup.exe --play
 ```
 
-`-SDL3Dir` can be omitted when CMake finds SDL3 automatically. Check configure output for Vulkan renderer and FFmpeg availability; a headless build is not a playable release. The build script fetches the pinned upstream checkout and applies our compatibility patch locally. It stages the bundled FFmpeg runtime DLLs alongside the Release executable. It validates the decrypted EBOOT SHA-256, generates the corpus locally with load base `0x08804000`, unit span `0x4000`, and the additional executable range `0x089B3948-0x089B4C90`, then builds the native target. Expected development generation: 89 units, 354441 registered blocks. `Play.ps1` disables interpreter fallback. Do not distribute the generated corpus or resulting game executable without appropriate rights.
+The wrapper builds the game locally from your ISO. It does not install system tools or require a pre-generated game corpus. Close the game before rebuilding. The first build can take considerable time. The original ISO is retained locally as game/disc.iso. The scripts verify the original executable hashes and reconstruct the exact supported ELF. Do not distribute game data, generated code or the locally built game executable.
+
+For a repository checkout without the wrapper, use `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Prepare.ps1 -IsoPath <path>` (replace `<path>` with your quoted ISO path), then run Play.ps1 in the same manner. The upstream built-in `--install` remains unsupported.
+
+## RecompLauncher (Windows)
+
+The integration was validated using RecompLauncher 0.95.0-beta.1 and a locally registered developer build. Public catalog availability is not implied.
+
+1. Install the Windows toolchain prerequisites listed above.
+2. For a local release package, extract the ZIP and register its root using Settings > Developers > Developer tools > Add a build.
+3. Select PettonRecomp, choose Easy Setup and supply your North American LocoRoco ISO.
+4. Wait for local compilation to finish, then select Play.
+
+Preparation downloads and verifies SDL3 when needed, fetches the pinned PortableKit revision, applies the compatibility and persistent-data patches, generates the AOT corpus and deploys the runtime DLLs. Repeated preparation can reuse existing artifacts. No administrator privileges were required in the tested configuration.
+
+## Save data and settings
+
+Standalone installations retain PSP savedata under `game/ms0/PSP/SAVEDATA/` and settings under `%APPDATA%\LocoRoco1PortableKit\UCUS98662\settings.ini`.
+
+When launched with RecompLauncher-managed data, PSP savedata is stored under `{data}/ms0/PSP/SAVEDATA/` and settings under `{data}/settings.ini`, where `{data}` denotes the launcher's managed data directory. The manifest declares the savedata directory for launcher backups. Backup and restoration of game progress have been tested; settings persist but are not included in that declaration.
+
+Standalone and managed data are separate; existing standalone saves are not automatically migrated. Back up both saves and settings before replacing an installation. Cross-version update compatibility remains unverified.
 
 ## Default controls
 
@@ -36,10 +59,10 @@ Clone this repository and open PowerShell in its root. You may need to allow loc
 | Start / Select | Enter / Backspace |
 | D-pad | Arrow keys |
 
-Existing PortableKit user settings may override new defaults. Save data remains local; the original data organization is retained for compatibility.
+Existing PortableKit user settings may override new defaults. The original standalone data organization is retained for compatibility.
 
 ## Credits and licensing
 
-PortableKit and PSPRecomp contributors, and the respective upstream dependency authors. LocoRoco and its game assets belong to their respective rights holders. No affiliation with Sony. The compatibility patch includes upstream source context under its MIT license; see `LICENSE-PORTABLEKIT` and `THIRD_PARTY_NOTICES.md`. The project owner's license for original PettonRecomp contributions is to be confirmed before publication.
+PortableKit and PSPRecomp contributors, and the respective upstream dependency authors. LocoRoco and its game assets belong to their respective rights holders. No affiliation with Sony. The compatibility patch includes upstream source context under its MIT license; see `LICENSE-PORTABLEKIT` and `THIRD_PARTY_NOTICES.md`.
 
 Original PettonRecomp contributions are licensed under the MIT License. PortableKit and PSPRecomp retain their respective upstream licenses. Original game data and assets are not included or covered by this license.
