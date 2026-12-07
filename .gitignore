@@ -46,6 +46,7 @@ CMakeUserPresets.json
 /PortableKit-patch-test*/
 /recompdata-test*/
 /PettonRecomp-*-test*/
+/PettonSetup.manifest
 
 # Visual Studio CMake output
 /out/
