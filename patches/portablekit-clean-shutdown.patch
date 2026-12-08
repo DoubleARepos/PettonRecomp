@@ -1,0 +1,21 @@
+diff --git a/host/main.cpp b/host/main.cpp
+index ebeb54d..3a95796 100644
+--- a/host/main.cpp
++++ b/host/main.cpp
+@@ -431,7 +431,15 @@ int main(int argc, char **argv) {
+         std::cout << portablekit::kernel().describe_threads() << "\n";
+         runtime.report_hle_histogram();
+         portablekit::gpu::GeState::report_ignored_commands();
+-        return runtime.stop_reason().empty() ? 0 : 4;
++        const auto& reason = runtime.stop_reason();
++
++        const bool normal_shutdown =
++            reason.empty() ||
++            reason == "window closed" ||
++            reason == "quit from the menu" ||
++            reason == "guest called sceKernelExitGame";
++
++        return normal_shutdown ? 0 : 4;
+     } catch (const std::exception &e) {
+         portablekit::adhoc_shutdown();
+         std::cerr << portablekit::game().app_name << " error: " << e.what() << "\n";

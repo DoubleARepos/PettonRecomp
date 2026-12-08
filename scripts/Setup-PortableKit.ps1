@@ -7,6 +7,7 @@ $pin = '33800c4060c53f3233e08f8ab2cc4590a0872063'
 $patches = @(
     (Join-Path $root 'patches/portablekit-compat.patch')
     (Join-Path $root 'patches/portablekit-persistent-data.patch')
+    (Join-Path $root 'patches/portablekit-clean-shutdown.patch')
 )
 function Invoke-GitChecked {
     & git @args

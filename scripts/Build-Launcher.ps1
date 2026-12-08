@@ -28,6 +28,8 @@ Write-Host '[BUILD] Compiling PettonSetup.exe...'
     "/Fe:$exe" `
     $source `
     /link `
+    /SUBSYSTEM:WINDOWS `
+    /ENTRY:wmainCRTStartup `
     /MANIFEST:EMBED `
     "/MANIFESTUAC:level='asInvoker' uiAccess='false'" `
     /MACHINE:X64

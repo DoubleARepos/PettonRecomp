@@ -38,7 +38,21 @@ The integration was validated using RecompLauncher 0.95.0-beta.1 and a locally r
 3. Select PettonRecomp, choose Easy Setup and supply your North American LocoRoco ISO.
 4. Wait for local compilation to finish, then select Play.
 
-Preparation downloads and verifies SDL3 when needed, fetches the pinned PortableKit revision, applies the compatibility and persistent-data patches, generates the AOT corpus and deploys the runtime DLLs. Repeated preparation can reuse existing artifacts. No administrator privileges were required in the tested configuration.
+Preparation downloads and verifies SDL3 when needed, fetches the pinned PortableKit revision, applies the compatibility, persistent-data and clean shutdown patches, generates the AOT corpus and deploys the runtime DLLs. Repeated preparation can reuse existing artifacts. No administrator privileges were required in the tested configuration.
+
+## Building the setup wrapper
+
+Open the x64 Native Tools Command Prompt for Visual Studio 2022 and run the following command from the repository root:
+
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Build-Launcher.ps1
+```
+
+The build script compiles `PettonSetup.exe` as a Windows GUI-subsystem executable with an embedded `asInvoker` application manifest. This allows RecompLauncher to launch PettonRecomp without displaying an additional console window or requiring administrator privileges.
+
+Easy Setup continues to provide preparation progress, and normal game closure returns a successful exit status.
+
+The setup wrapper contains no original game data or generated game recompilation code.
 
 ## Building the setup wrapper
 

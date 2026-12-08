@@ -53,3 +53,4 @@ CMakeUserPresets.json
 
 # User-supplied executable icons
 /resources/*.ico
+/.recomplauncher-tmp/
