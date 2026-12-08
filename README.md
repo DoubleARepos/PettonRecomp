@@ -40,6 +40,18 @@ The integration was validated using RecompLauncher 0.95.0-beta.1 and a locally r
 
 Preparation downloads and verifies SDL3 when needed, fetches the pinned PortableKit revision, applies the compatibility and persistent-data patches, generates the AOT corpus and deploys the runtime DLLs. Repeated preparation can reuse existing artifacts. No administrator privileges were required in the tested configuration.
 
+## Building the setup wrapper
+
+Open the x64 Native Tools Command Prompt for Visual Studio 2022 and run the following command from the repository root:
+
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Build-Launcher.ps1
+```
+
+The build script compiles `PettonSetup.exe` with an embedded `asInvoker` application manifest, allowing RecompLauncher to start the setup utility without requiring administrator privileges.
+
+The setup wrapper contains no original game data or generated game recompilation code.
+
 ## Save data and settings
 
 Standalone installations retain PSP savedata under `game/ms0/PSP/SAVEDATA/` and settings under `%APPDATA%\LocoRoco1PortableKit\UCUS98662\settings.ini`.
@@ -47,6 +59,8 @@ Standalone installations retain PSP savedata under `game/ms0/PSP/SAVEDATA/` and 
 When launched with RecompLauncher-managed data, PSP savedata is stored under `{data}/ms0/PSP/SAVEDATA/` and settings under `{data}/settings.ini`, where `{data}` denotes the launcher's managed data directory. The manifest declares the savedata directory for launcher backups. Backup and restoration of game progress have been tested; settings persist but are not included in that declaration.
 
 Standalone and managed data are separate; existing standalone saves are not automatically migrated. Back up both saves and settings before replacing an installation. Cross-version update compatibility remains unverified.
+
+
 
 ## Default controls
 
@@ -60,6 +74,14 @@ Standalone and managed data are separate; existing standalone saves are not auto
 | D-pad | Arrow keys |
 
 Existing PortableKit user settings may override new defaults. The original standalone data organization is retained for compatibility.
+
+## Optional executable icon
+
+PettonRecomp does not distribute copyrighted game artwork.
+
+Users may optionally supply their own Windows `.ico` file at `resources/LocoRoco_Kulche.ico` before running preparation. If this file is absent, PettonRecomp builds without a custom executable icon.
+
+Personal icon files are excluded from version control and must not be included in public release archives.
 
 ## Credits and licensing
 
