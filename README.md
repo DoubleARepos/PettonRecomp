@@ -74,8 +74,6 @@ When launched with RecompLauncher-managed data, PSP savedata is stored under `{d
 
 Standalone and managed data are separate; existing standalone saves are not automatically migrated. Back up both saves and settings before replacing an installation. Cross-version update compatibility remains unverified.
 
-
-
 ## Default controls
 
 | Action | Key |
@@ -88,14 +86,6 @@ Standalone and managed data are separate; existing standalone saves are not auto
 | D-pad | Arrow keys |
 
 Existing PortableKit user settings may override new defaults. The original standalone data organization is retained for compatibility.
-
-## Optional executable icon
-
-PettonRecomp does not distribute copyrighted game artwork.
-
-Users may optionally supply their own Windows `.ico` file at `resources/LocoRoco_Kulche.ico` before running preparation. If this file is absent, PettonRecomp builds without a custom executable icon.
-
-Personal icon files are excluded from version control and must not be included in public release archives.
 
 ## Credits and licensing
 
