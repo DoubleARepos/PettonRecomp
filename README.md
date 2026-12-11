@@ -54,18 +54,6 @@ Easy Setup continues to provide preparation progress, and normal game closure re
 
 The setup wrapper contains no original game data or generated game recompilation code.
 
-## Building the setup wrapper
-
-Open the x64 Native Tools Command Prompt for Visual Studio 2022 and run the following command from the repository root:
-
-```cmd
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Build-Launcher.ps1
-```
-
-The build script compiles `PettonSetup.exe` with an embedded `asInvoker` application manifest, allowing RecompLauncher to start the setup utility without requiring administrator privileges.
-
-The setup wrapper contains no original game data or generated game recompilation code.
-
 ## Save data and settings
 
 Standalone installations retain PSP savedata under `game/ms0/PSP/SAVEDATA/` and settings under `%APPDATA%\LocoRoco1PortableKit\UCUS98662\settings.ini`.
