@@ -21,7 +21,7 @@ set_target_properties(LocoRoco1Native PROPERTIES
 option(PETTONRECOMP_SHOW_CONSOLE "Show the debug console" OFF)
 
 if(WIN32)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/LocoRoco_Kulche.ico")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/PettonRecomp.ico")
         enable_language(RC)
         target_sources(LocoRoco1Native PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/pettonrecomp.rc")
