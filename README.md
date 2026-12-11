@@ -2,7 +2,7 @@
 
 An unofficial native static recompilation project for the original PSP release of LocoRoco, built on [PortableKit](https://github.com/TeamGDB/PortableKit). This is a public-preview project, not an emulator distribution or an official Sony product.
 
-## Release v0.1.2
+## Release v0.1.3
 
 This public preview supports local compilation from a single user-supplied ISO, standalone play and RecompLauncher integration. The release package contains project source, patches, scripts and the setup wrapper, not the compiled game or original game data.
 
