@@ -1,6 +1,6 @@
 # PettonRecomp
 
-An unofficial native static recompilation project for the original PSP release of LocoRoco, built on [PortableKit](https://github.com/TeamGDB/PortableKit). This is a public-preview project, not an emulator distribution or an official Sony product.
+An unofficial native static recompilation project for the original PSP release of LocoRoco, built on [PortableKit] with ChatGPT assistance.(https://github.com/TeamGDB/PortableKit). This is a public-preview project, not an emulator distribution or an official Sony product.
 
 ## Release v0.1.3
 
